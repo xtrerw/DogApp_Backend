@@ -4,6 +4,7 @@ import com.tunkbook.dogapp.dto.LoginDto;
 import com.tunkbook.dogapp.exception.BusinessException;
 import com.tunkbook.dogapp.pojo.Result;
 import com.tunkbook.dogapp.service.AuthService;
+import com.tunkbook.dogapp.service.MailService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -16,6 +17,8 @@ public class AuthEmail {
 
     @Autowired
     private AuthService authService;
+    @Autowired
+    private MailService mailService;
 
     @PostMapping("/registrer")
     public Result registrer(@RequestBody LoginDto loginDto){
