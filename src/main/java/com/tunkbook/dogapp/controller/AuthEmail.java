@@ -21,6 +21,7 @@ public class AuthEmail {
     public Result registrer(@RequestBody LoginDto loginDto){
         try {
             authService.registrer(loginDto);
+            return Result.success();
         } catch (BusinessException e) {
             return Result.error(0,e.getMessage());
         }catch (Exception e){
