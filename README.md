@@ -89,6 +89,16 @@ CREATE TABLE dogapp_db.users (
     CHECK (role IN ('USER', 'ADMIN'))
 );
 ```
+## Redis
+``` docker+redis
+docker run -d
+  --name dogapp-redis
+  -p 6380:6379 
+  -v dogapp-redis-data:/data
+  redis:7-alpine
+  redis-server --appendonly yes --requirepass "1234"
+  
+```
 
 ## Run Locally
 
