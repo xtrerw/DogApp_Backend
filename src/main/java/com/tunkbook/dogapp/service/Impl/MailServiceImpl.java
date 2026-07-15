@@ -14,14 +14,27 @@ public class MailServiceImpl implements MailService {
     @Autowired
     private JavaMailSender mailSender;
 
-    public void sendVerifyEmail(String to) {
+    public void sendCode(String to,String code) {
+        // username
+        String nombreUsuario = to.split("@")[0].replaceAll("[^a-zA-Z]", "");
+        //contenido de email verificado
+        String asunto = "Tu código de verificación de Dogo Dogo";
+        String cuerpo = String.format(
+                "¡Hola %s!\n\n" +
+                        "Para iniciar sesión en tu cuenta de Dogo Dogo, ingresa el siguiente código de verificación:\n\n" +
+                        "%s\n\n" +
+                        "Por favor, no compartas este código con nadie.\n" +
+                        "El equipo de Dogo Dogo nunca te pedirá este código.",
+                nombreUsuario, code
+        );
 
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(applicationMail);
         message.setTo(to);
-        message.setSubject("Verifica Tu Correo");
-        message.setText("Clic el enlace para verificar tu email: ");
+        message.setSubject(asunto);
+        message.setText(cuerpo);
 
         mailSender.send(message);
+        //todo 缓存到 Redis
     }
 }

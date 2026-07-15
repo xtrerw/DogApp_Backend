@@ -4,7 +4,7 @@ spring:
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
-
+# send code verif
   mail:
     host: smtp.gmail.com
     port: 587
@@ -16,3 +16,11 @@ spring:
           auth: true
           starttls:
             enable: true
+
+#  redis
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6380}
+      database: ${REDIS_DATABASE:1}
+      password: ${REDIS_PASSWORD:1234}

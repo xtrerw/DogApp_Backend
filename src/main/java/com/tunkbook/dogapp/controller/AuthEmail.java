@@ -1,5 +1,6 @@
 package com.tunkbook.dogapp.controller;
 
+import cn.hutool.core.util.RandomUtil;
 import com.tunkbook.dogapp.dto.LoginDto;
 import com.tunkbook.dogapp.exception.BusinessException;
 import com.tunkbook.dogapp.pojo.Result;
@@ -12,7 +13,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
-@RestController
+@RestController("/auth/email-code")
 public class AuthEmail {
 
     @Autowired
@@ -20,14 +21,31 @@ public class AuthEmail {
     @Autowired
     private MailService mailService;
 
-    @PostMapping("/registrer")
-    public Result registrer(@RequestBody LoginDto loginDto){
+    //send code verifica
+    @PostMapping("/request")
+    public Result sendCode(@RequestBody String email){
         try {
-            authService.registrer(loginDto);
-            return Result.success();
+            // generar code pa verifica
+            String code= RandomUtil.randomNumbers(6);
+            mailService.sendCode(email,code);
+            return Result.success("Código enviado. Revisa tu email.");
         } catch (BusinessException e) {
             return Result.error(0,e.getMessage());
         }catch (Exception e){
+            return Result.error(0,"ERROR DE SERVIDOR");
+        }
+    }
+    //verifica code
+    @PostMapping("/verify")
+    public Result verifyCode(@RequestBody LoginDto loginDto){
+        try {
+            String email=loginDto.getEmail();
+            String code= loginDto.getCode();
+            //todo verificar code
+            return Result.success();
+        }catch (BusinessException e){
+            return Result.error(0,e.getMessage());
+        } catch (Exception e){
             return Result.error(0,"ERROR DE SERVIDOR");
         }
     }
