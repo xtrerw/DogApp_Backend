@@ -25,9 +25,7 @@ public class AuthEmail {
     @PostMapping("/request")
     public Result sendCode(@RequestBody String email){
         try {
-            // generar code pa verifica
-            String code= RandomUtil.randomNumbers(6);
-            mailService.sendCode(email,code);
+            mailService.sendCode(email);
             return Result.success("Código enviado. Revisa tu email.");
         } catch (BusinessException e) {
             return Result.error(0,e.getMessage());
@@ -42,6 +40,7 @@ public class AuthEmail {
             String email=loginDto.getEmail();
             String code= loginDto.getCode();
             //todo verificar code
+            mailService.verifyEmail(email,code);
             return Result.success();
         }catch (BusinessException e){
             return Result.error(0,e.getMessage());

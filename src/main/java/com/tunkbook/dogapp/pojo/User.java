@@ -22,7 +22,7 @@ public class User {
     private String email;
 
     @TableField("email_verified")
-    private String emailVerified;
+    private Boolean emailVerified;
 
     @TableField("password_hash")
     private String passwordHash;

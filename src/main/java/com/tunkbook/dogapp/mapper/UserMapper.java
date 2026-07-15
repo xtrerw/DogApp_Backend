@@ -5,5 +5,5 @@ import com.tunkbook.dogapp.pojo.User;
 import org.apache.ibatis.annotations.Mapper;
 
 @Mapper
-public interface AuthMapper extends BaseMapper<User> {
+public interface UserMapper extends BaseMapper<User> {
 }
