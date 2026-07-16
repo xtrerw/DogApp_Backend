@@ -2,15 +2,18 @@ package com.tunkbook.dogapp.service.Impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.lang.UUID;
+import cn.hutool.core.lang.Validator;
 import cn.hutool.core.util.RandomUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.tunkbook.dogapp.constant.AuthConstant;
+import com.tunkbook.dogapp.constant.JwtClaimKeys;
 import com.tunkbook.dogapp.constant.RedisConstants;
 import com.tunkbook.dogapp.dto.LoginDto;
 import com.tunkbook.dogapp.exception.BusinessException;
 import com.tunkbook.dogapp.mapper.UserMapper;
 import com.tunkbook.dogapp.pojo.User;
 import com.tunkbook.dogapp.service.MailService;
+import com.tunkbook.dogapp.utils.JwtUtils;
 import com.tunkbook.dogapp.utils.ValidatorUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -20,6 +23,7 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
 import java.time.OffsetDateTime;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
@@ -71,7 +75,7 @@ public class MailServiceImpl implements MailService {
 
     //verificar email
     @Override
-    public void verifyEmail(String email, String code) {
+    public Map<String, Object> verifyEmail(String email, String code) {
         //1.verificar email
         if (!ValidatorUtils.isEmail(email)){
             throw new BusinessException("EMIAL INVALIDA");
@@ -82,35 +86,74 @@ public class MailServiceImpl implements MailService {
         if (cacheCode ==null || !cacheCode.equals(code)){
             throw new BusinessException("CODIGO VERIFICADO NO ES CORRECTO");
         }
-        //nuevo usuario
-        User user=new User();
-        //get username
-        String nombreUsuario = email.split("@")[0].replaceAll("[^a-zA-Z]", "");
-        //set user
-        user.setName(nombreUsuario);
-        user.setEmail(email);
-        user.setEmailVerified(true);
-        user.setEnabled(true);
-        user.setAuthProvider(AuthConstant.LOCAL);
-        user.setRole(AuthConstant.USER);
-        user.setLastLoginAt(OffsetDateTime.now());
-        user.setCreatedAt(OffsetDateTime.now());
-        user.setUpdatedAt(OffsetDateTime.now());
-        //insert user
-        userMapper.insert(user);
+        //verificar si hay usuario
+        User user=userMapper.selectOne(
+                new LambdaQueryWrapper<User>()
+                        .eq(User::getEmail,email)
+        );
+        if (user==null){
+            //nuevo usuario
+            User newUser=new User();
+            //get username
+            String nombreUsuario = email.split("@")[0].replaceAll("[^a-zA-Z]", "");
+            //set user
+            newUser.setName(nombreUsuario);
+            newUser.setEmail(email);
+            newUser.setEmailVerified(true);
+            newUser.setEnabled(true);
+            newUser.setAuthProvider(AuthConstant.LOCAL);
+            newUser.setRole(AuthConstant.USER);
+            newUser.setLastLoginAt(OffsetDateTime.now());
+            newUser.setCreatedAt(OffsetDateTime.now());
+            newUser.setUpdatedAt(OffsetDateTime.now());
+            user=newUser;
+            //insert user
+            userMapper.insert(user);
+        }
         //TODO 7.guardar info de user en redis
-        //7.1 crear token
-        String resetToken= UUID.randomUUID().toString(true);
-        //7.2 user object a hashMap
-        LoginDto loginDto= BeanUtil.copyProperties(user,LoginDto.class);
-        Map<String,Object> loginDtoMap=BeanUtil.beanToMap(loginDto);
-        //7.3 储存
-        String tokenKey=PASSWORD_RESET_KEY+resetToken;
-        stringRedisTemplate.opsForHash().putAll(tokenKey,loginDtoMap);
-        //7.3 deadline de redis
-        stringRedisTemplate.expire(tokenKey, PASSWORD_RESET_TTL, TimeUnit.MINUTES);
-        // TODO 8.kill key de redis
+        //7.1 crea 3 ids,sesssion id, jti acceso token, jti refresh token, jti:以后你要让某个 token 失效、踢下线、刷新 token，就可以靠它定位。
+        String sid=UUID.randomUUID().toString(true);
+        String accessJti = UUID.randomUUID().toString(true);
+        String refreshJti = UUID.randomUUID().toString(true);
+        //7.2 info accessToken
+        Map<String, Object> accessClaims = new HashMap<>();
+        accessClaims.put(JwtClaimKeys.EMAIL, user.getEmail());
+        accessClaims.put(JwtClaimKeys.SID, sid);
+        accessClaims.put(JwtClaimKeys.JTI, accessJti);
+        accessClaims.put(JwtClaimKeys.TOKEN_TYPE, JwtClaimKeys.ACCESS);
+        //7.3 info refreshToken
+        Map<String, Object> refreshClaims = new HashMap<>();
+        refreshClaims.put(JwtClaimKeys.EMAIL, user.getEmail());
+        refreshClaims.put(JwtClaimKeys.SID, sid);
+        refreshClaims.put(JwtClaimKeys.JTI, refreshJti);
+        refreshClaims.put(JwtClaimKeys.TOKEN_TYPE, JwtClaimKeys.REFRESH);
+        //7.4 generar String jwt
+        String accessToken = JwtUtils.genAccessJwt(accessClaims);
+        String refreshToken = JwtUtils.genRefreshJwt(refreshClaims);
+        //7.5 access Login en redis
+        Map<String, String> sessionMap = new HashMap<>();
+        sessionMap.put(JwtClaimKeys.EMAIL, user.getEmail());
+        sessionMap.put(JwtClaimKeys.ROLE, user.getRole());
+        sessionMap.put(JwtClaimKeys.SID,sid);
+            //guardar en redis 7 dias
+        stringRedisTemplate.opsForHash().putAll(AUTH_SESSION_KEY+sid,sessionMap);//map->redis hash
+        stringRedisTemplate.expire(AUTH_SESSION_KEY+sid,JwtUtils.getRefreshExpiration(),TimeUnit.MILLISECONDS);//设置过期时间
+        //7.6 guardar refresh Token
+        stringRedisTemplate.opsForValue().set(
+                AUTH_SESSION_KEY+refreshJti,
+                sid,
+                JwtUtils.getRefreshExpiration(),
+                TimeUnit.MILLISECONDS
+        );
+        //7.7 delete code verifica
         stringRedisTemplate.delete(key);
-        // TODO 9.volver token pa reset password
+        //7.8 volver a frontend
+        Map<String, Object> tokenMap = new HashMap<>();
+        tokenMap.put(JwtClaimKeys.ACCESS_COOKIE, accessToken);
+        tokenMap.put(JwtClaimKeys.REFRESH_COOKIE, refreshToken);
+        tokenMap.put(JwtClaimKeys.TOKEN_TYPE, "Bearer");
+        tokenMap.put(JwtClaimKeys.EXPIRE_TIME, JwtUtils.getAccessExpiration() / 1000);
+
+        return tokenMap;
     }
 }

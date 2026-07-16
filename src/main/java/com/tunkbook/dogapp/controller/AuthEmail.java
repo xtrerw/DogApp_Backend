@@ -10,10 +10,14 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Map;
+
 @Slf4j
-@RestController("/auth/email-code")
+@RestController
+@RequestMapping("/auth/email-code")
 public class AuthEmail {
 
     @Autowired
@@ -40,8 +44,8 @@ public class AuthEmail {
             String email=loginDto.getEmail();
             String code= loginDto.getCode();
             //todo verificar code
-            mailService.verifyEmail(email,code);
-            return Result.success();
+            Map<String,Object> DuelToken=mailService.verifyEmail(email,code);
+            return Result.success(DuelToken);
         }catch (BusinessException e){
             return Result.error(0,e.getMessage());
         } catch (Exception e){

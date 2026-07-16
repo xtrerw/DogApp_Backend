@@ -3,6 +3,7 @@ package com.tunkbook.dogapp.constant;
 public class JwtClaimKeys {
     //user
     public static final String EMAIL="email";
+    public static final String ROLE="role";
     //doble token
     public static final String SID = "sid";//sesion id
     public static final String JTI = "jti";//token 编号
@@ -13,6 +14,7 @@ public class JwtClaimKeys {
 
     public static final String ACCESS_COOKIE = "TB_ACCESS";
     public static final String REFRESH_COOKIE = "TB_REFRESH";
+    public static final String EXPIRE_TIME="expiresIn";
 
     public static final String Authorization="Authorization";;
 
