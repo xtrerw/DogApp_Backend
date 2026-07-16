@@ -116,12 +116,19 @@ public class AuthGoogleServiceImpl implements AuthGoogleService {
                 JwtUtils.getRefreshExpiration(),
                 TimeUnit.MILLISECONDS
         );
+        Map<String, Object> userMap = new HashMap<>();
+        userMap.put(JwtClaimKeys.ID, user.getId());
+        userMap.put(JwtClaimKeys.EMAIL, user.getEmail());
+        userMap.put(JwtClaimKeys.NAME, user.getName());
+        userMap.put(JwtClaimKeys.AVATAR, user.getAvatarUrl());
+        userMap.put(JwtClaimKeys.ROLE, user.getRole());
         //7.8 volver a frontend
         Map<String, Object> tokenMap = new HashMap<>();
         tokenMap.put(JwtClaimKeys.ACCESS_COOKIE, accessToken);
         tokenMap.put(JwtClaimKeys.REFRESH_COOKIE, refreshToken);
         tokenMap.put(JwtClaimKeys.TOKEN_TYPE, "Bearer");
         tokenMap.put(JwtClaimKeys.EXPIRE_TIME, JwtUtils.getAccessExpiration() / 1000);
+        tokenMap.put("user", userMap);
 
         return tokenMap;
     }
