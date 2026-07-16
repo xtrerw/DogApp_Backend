@@ -42,11 +42,11 @@ public class MailServiceImpl implements MailService {
 
     public void sendCode(String to) {
         // generar code pa verifica
-        String code= RandomUtil.randomNumbers(6);
+        String code= RandomUtil.randomNumbers(4);
         // username
         String nombreUsuario = to.split("@")[0].replaceAll("[^a-zA-Z]", "");
         //contenido de email verificado
-        String asunto = "Tu código de verificación de Dogo Dogo";
+        String asunto = "Tu código de verificación de Dogo Dogo : " + code;
         String cuerpo = String.format(
                 "¡Hola %s!\n\n" +
                         "Para iniciar sesión en tu cuenta de Dogo Dogo, ingresa el siguiente código de verificación:\n\n" +
@@ -76,12 +76,13 @@ public class MailServiceImpl implements MailService {
     //verificar email
     @Override
     public Map<String, Object> verifyEmail(String email, String code) {
+        String normalizedEmail = email.trim().toLowerCase();
         //1.verificar email
-        if (!ValidatorUtils.isEmail(email)){
+        if (!ValidatorUtils.isEmail(normalizedEmail)){
             throw new BusinessException("EMIAL INVALIDA");
         }
         //2.obtener code verifica
-        String key=LOGIN_CODE_KEY+email;
+        String key=RedisConstants.LOGIN_CODE_KEY+normalizedEmail;
         String cacheCode=stringRedisTemplate.opsForValue().get(key);
         if (cacheCode ==null || !cacheCode.equals(code)){
             throw new BusinessException("CODIGO VERIFICADO NO ES CORRECTO");
