@@ -46,7 +46,7 @@ public class MailServiceImpl implements MailService {
         // username
         String nombreUsuario = to.split("@")[0].replaceAll("[^a-zA-Z]", "");
         //contenido de email verificado
-        String asunto = "Tu código de verificación de Dogo Dogo : " + code;
+        String asunto = "Tu código de verificación : " + code;
         String cuerpo = String.format(
                 "¡Hola %s!\n\n" +
                         "Para iniciar sesión en tu cuenta de Dogo Dogo, ingresa el siguiente código de verificación:\n\n" +
