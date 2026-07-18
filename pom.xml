@@ -114,6 +114,12 @@
             <artifactId>google-api-client</artifactId>
             <version>2.7.2</version>
         </dependency>
+        <!--图片CDN -->
+        <dependency>
+            <groupId>com.cloudinary</groupId>
+            <artifactId>cloudinary-http5</artifactId>
+            <version>2.4.0</version>
+        </dependency>
     </dependencies>
 
     <build>

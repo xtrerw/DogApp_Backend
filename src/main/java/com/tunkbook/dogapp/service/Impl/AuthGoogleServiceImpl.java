@@ -84,12 +84,14 @@ public class AuthGoogleServiceImpl implements AuthGoogleService {
         String refreshJti = UUID.randomUUID().toString(true);
         //7.2 info accessToken
         Map<String, Object> accessClaims = new HashMap<>();
+        accessClaims.put(JwtClaimKeys.ID, user.getId());
         accessClaims.put(JwtClaimKeys.EMAIL, user.getEmail());
         accessClaims.put(JwtClaimKeys.SID, sid);
         accessClaims.put(JwtClaimKeys.JTI, accessJti);
         accessClaims.put(JwtClaimKeys.TOKEN_TYPE, JwtClaimKeys.ACCESS);
         //7.3 info refreshToken
         Map<String, Object> refreshClaims = new HashMap<>();
+        refreshClaims.put(JwtClaimKeys.ID, user.getId());
         refreshClaims.put(JwtClaimKeys.EMAIL, user.getEmail());
         refreshClaims.put(JwtClaimKeys.SID, sid);
         refreshClaims.put(JwtClaimKeys.JTI, refreshJti);
@@ -99,6 +101,7 @@ public class AuthGoogleServiceImpl implements AuthGoogleService {
         String refreshToken = JwtUtils.genRefreshJwt(refreshClaims);
         //7.5 access Login en redis
         Map<String, String> sessionMap = new HashMap<>();
+        sessionMap.put(JwtClaimKeys.ID, String.valueOf(user.getId()));
         sessionMap.put(JwtClaimKeys.EMAIL, user.getEmail());
         sessionMap.put(JwtClaimKeys.ROLE, user.getRole());
         sessionMap.put(JwtClaimKeys.SID, sid);

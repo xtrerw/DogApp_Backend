@@ -32,7 +32,8 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/auth/email-code/request",
                                 "/auth/email-code/verify",
-                                "/auth/google/verify"
+                                "/auth/google/verify",
+                                "/auth/refresh"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )

@@ -3,6 +3,8 @@ package com.tunkbook.dogapp.filters;
 import com.tunkbook.dogapp.constant.JwtClaimKeys;
 import com.tunkbook.dogapp.constant.RedisConstants;
 import com.tunkbook.dogapp.utils.JwtUtils;
+import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -24,6 +26,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private StringRedisTemplate stringRedisTemplate;
 
     @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String path = request.getServletPath();
+        // 这些接口不需要 access token；/auth/refresh 会在 Controller 里单独校验 refresh token
+        return "/auth/email-code/request".equals(path)
+                || "/auth/email-code/verify".equals(path)
+                || "/auth/google/verify".equals(path)
+                || "/auth/refresh".equals(path);
+    }
+    @Override
     protected void doFilterInternal(
             HttpServletRequest request,
             HttpServletResponse response,
@@ -38,20 +49,33 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         String token = authHeader.substring(7);
+        Map<String, Object> claims;
 
-        Map<String, Object> claims = JwtUtils.parseJwt(token);
+        try {
+            claims = JwtUtils.parseJwt(token);
+        } catch (ExpiredJwtException e) {
+            writeUnauthorized(response, "Access token expired");
+            return;
+        } catch (JwtException | IllegalArgumentException e) {
+            writeUnauthorized(response, "Invalid access token");
+            return;
+        }
 
         String tokenType = (String) claims.get(JwtClaimKeys.TOKEN_TYPE);
         if (!JwtClaimKeys.ACCESS.equals(tokenType)) {
-            filterChain.doFilter(request, response);
+            writeUnauthorized(response, "Invalid access token");
             return;
         }
 
         String sid = (String) claims.get(JwtClaimKeys.SID);
+        if (sid == null || sid.isBlank()) {
+            writeUnauthorized(response, "Invalid access token");
+            return;
+        }
 
         Boolean exists = stringRedisTemplate.hasKey(RedisConstants.AUTH_SESSION_KEY + sid);
-        if (Boolean.FALSE.equals(exists)) {
-            filterChain.doFilter(request, response);
+        if (!Boolean.TRUE.equals(exists)) {
+            writeUnauthorized(response, "Session expired");
             return;
         }
 
@@ -62,8 +86,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         List.of()
                 );
 
+        // 把 JWT claims 放到 details，后面的 Controller/Service 可以拿到 id、sid 等信息
+        authentication.setDetails(claims);
         SecurityContextHolder.getContext().setAuthentication(authentication);
 
         filterChain.doFilter(request, response);
+    }
+
+    private void writeUnauthorized(HttpServletResponse response, String message) throws IOException {
+        SecurityContextHolder.clearContext();
+        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        response.setContentType("application/json;charset=UTF-8");
+        response.getWriter().write("{\"code\":0,\"msg\":\"" + message + "\"}");
     }
 }
