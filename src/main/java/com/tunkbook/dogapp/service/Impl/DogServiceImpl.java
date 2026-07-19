@@ -99,4 +99,13 @@ public class DogServiceImpl implements DogService {
 
         return dogs;
     }
+    //dog
+    @Override
+    public DogResponseDto getDog(Long id) {
+        Dog dog=dogMapper.selectById(id);
+        DogResponseDto dto = new DogResponseDto();
+        //根据dto的属性把dog里有的属性放到dto里
+        BeanUtils.copyProperties(dog,dto);
+        return dto;
+    }
 }

@@ -10,5 +10,6 @@ public interface DogService {
     void registrarDog(Long userId, RegisterDogDto dto);
     //dog list
     List<DogResponseDto> listDogs(Long userId);
-
+    //dog
+    DogResponseDto getDog(Long id);
 }
