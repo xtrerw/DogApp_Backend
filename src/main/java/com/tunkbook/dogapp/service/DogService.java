@@ -1,9 +1,6 @@
 package com.tunkbook.dogapp.service;
 
-import com.tunkbook.dogapp.dto.DogResponseDto;
-import com.tunkbook.dogapp.dto.DogWalkDto;
-import com.tunkbook.dogapp.dto.RegisterDogDto;
-import com.tunkbook.dogapp.dto.WalkResponseTodayDto;
+import com.tunkbook.dogapp.dto.*;
 
 import java.util.List;
 
@@ -18,4 +15,6 @@ public interface DogService {
     void addWalkHistory(Long dogId, Long userId, DogWalkDto dwDto);
     //get historia de hoy
     WalkResponseTodayDto getWalkHistoryToday(Long dogId, Long userId);
+    //get historia de month
+    WalkResponseMonthDto getWalkHistoryMonth(Long dogId, Long userId);
 }

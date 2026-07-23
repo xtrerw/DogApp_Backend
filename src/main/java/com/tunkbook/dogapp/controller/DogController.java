@@ -1,10 +1,7 @@
 package com.tunkbook.dogapp.controller;
 
 import com.tunkbook.dogapp.constant.JwtClaimKeys;
-import com.tunkbook.dogapp.dto.DogResponseDto;
-import com.tunkbook.dogapp.dto.DogWalkDto;
-import com.tunkbook.dogapp.dto.RegisterDogDto;
-import com.tunkbook.dogapp.dto.WalkResponseTodayDto;
+import com.tunkbook.dogapp.dto.*;
 import com.tunkbook.dogapp.exception.BusinessException;
 import com.tunkbook.dogapp.pojo.Result;
 import com.tunkbook.dogapp.service.DogService;
@@ -110,7 +107,7 @@ public class DogController {
     }
     //get dog walk diaria
     @GetMapping("/dogs/{dogId}/walks/today")
-    public Result DogWalk(@PathVariable Long dogId,@NotNull Authentication authentication){
+    public Result DogWalkDay(@PathVariable Long dogId,@NotNull Authentication authentication){
         try {
             //dog id
             if (dogId==null){
@@ -131,4 +128,28 @@ public class DogController {
             return Result.error(0,"ERROR DE SERVIDOR");
         }
     }
+    //get dog walk mes
+    @GetMapping("/dogs/{dogId}/walks/month")
+    public Result DogWalkMonth(@PathVariable Long dogId,@NotNull Authentication authentication){
+        try {
+            //dog id
+            if (dogId==null){
+                return Result.error(0,"NO EXISTE PERRO");
+            }
+            //user id
+            Optional<Long> userIdOpt=AuthUtils.getUserId(authentication);
+            if (userIdOpt.isEmpty()){
+                return Result.error(0,"NOT LOGIN");
+            }
+            //get userid
+            Long userId=userIdOpt.get();
+            WalkResponseMonthDto monthDto=dogService.getWalkHistoryMonth(dogId,userId);
+            return Result.success(monthDto);
+        } catch (BusinessException e) {
+            return Result.error(0,e.getMessage());
+        } catch (Exception e) {
+            return Result.error(0,"ERROR DE SERVIDOR");
+        }
+    }
+
 }

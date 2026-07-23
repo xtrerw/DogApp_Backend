@@ -2,27 +2,21 @@ package com.tunkbook.dogapp.service.Impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.cloudinary.Cloudinary;
-import com.tunkbook.dogapp.dto.DogResponseDto;
-import com.tunkbook.dogapp.dto.DogWalkDto;
-import com.tunkbook.dogapp.dto.RegisterDogDto;
-import com.tunkbook.dogapp.dto.WalkResponseTodayDto;
+import com.cloudinary.EagerTransformation;
+import com.tunkbook.dogapp.dto.*;
 import com.tunkbook.dogapp.exception.BusinessException;
-import com.tunkbook.dogapp.mapper.DogMapper;
-import com.tunkbook.dogapp.mapper.DogMemberMapper;
-import com.tunkbook.dogapp.mapper.DogWalkMapper;
-import com.tunkbook.dogapp.mapper.UserMapper;
-import com.tunkbook.dogapp.pojo.Dog;
-import com.tunkbook.dogapp.pojo.DogMember;
-import com.tunkbook.dogapp.pojo.DogWalk;
-import com.tunkbook.dogapp.pojo.User;
+import com.tunkbook.dogapp.mapper.*;
+import com.tunkbook.dogapp.pojo.*;
 import com.tunkbook.dogapp.service.DogService;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.*;
+import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 @Service
@@ -35,6 +29,8 @@ public class DogServiceImpl implements DogService {
     private UserMapper userMapper;
     @Autowired
     private DogWalkMapper dogWalkMapper;
+    @Autowired
+    private RankMapper rankMapper;
     @Autowired
     private CloudinaryServiceImpl cloudinaryService;
     //registrar dog
@@ -184,5 +180,77 @@ public class DogServiceImpl implements DogService {
         todayDto.setAvgSpeed(avgSpeed);
 
         return todayDto;
+    }
+
+    @Override
+    public WalkResponseMonthDto getWalkHistoryMonth(Long dogId, Long userId) {
+        // 使用西班牙时区计算“本月”，避免服务器部署到其他时区后日期统计出错
+        ZoneId zoneId = ZoneId.of("Europe/Madrid");
+        // 当前年月，例如 2026-07
+        YearMonth yearMonth = YearMonth.now(zoneId);
+        // 本月开始时间：本月 1 号 00:00:00
+        OffsetDateTime monthStart = yearMonth
+                .atDay(1)
+                .atStartOfDay(zoneId)
+                .toOffsetDateTime();
+        // 下个月开始时间，用作查询上边界
+        OffsetDateTime nextMonthStart = yearMonth
+                .plusMonths(1)
+                .atDay(1)
+                .atStartOfDay(zoneId)
+                .toOffsetDateTime();
+        // 查询当前用户给这只狗在本月创建的所有遛狗记录
+        List<DogWalk> walks = dogWalkMapper.selectList(
+                new LambdaQueryWrapper<DogWalk>()
+                        .eq(DogWalk::getDogId, dogId)
+                        .eq(DogWalk::getUserId, userId)
+                        .ge(DogWalk::getStartedAt, monthStart)
+                        .lt(DogWalk::getStartedAt, nextMonthStart)
+        );
+        // 统计本月总距离，null 按 0 处理，避免空值导致计算异常
+        int totalDistanceMeters = walks.stream()
+                .mapToInt(w -> w.getDistanceMeters() == null ? 0 : w.getDistanceMeters())
+                .sum();
+        // 根据本月总距离匹配当前段位规则
+        Rank rankNow = rankMapper.selectOne(
+                new LambdaQueryWrapper<Rank>()
+                        .le(Rank::getMinDistanceMeters, totalDistanceMeters)
+                        .and(wrapper -> wrapper
+                                .gt(Rank::getMaxDistanceMeters, totalDistanceMeters)
+                                .or()
+                                .isNull(Rank::getMaxDistanceMeters)
+                        )
+                        .orderByAsc(Rank::getSortOrder)
+                        .last("LIMIT 1")
+        );
+        // 如果数据库没有匹配到段位，默认返回 BRONZE
+        String rank = rankNow == null ? "BRONZE" : rankNow.getRankCode();
+
+        int percent = 0;
+        if (rankNow != null) {
+            if (rankNow.getMaxDistanceMeters() == null) {
+                // 最高段位没有上限，直接显示 100%
+                percent = 100;
+            } else {
+                // 计算当前段位内的进度，例如 SILVER 10000-30000，当前 20000 => 50%
+                int min = rankNow.getMinDistanceMeters();
+                int max = rankNow.getMaxDistanceMeters();
+                percent = (totalDistanceMeters - min) * 100 / (max - min);
+
+                // 防止异常规则或边界数据让 percent 超出 0-100
+                percent = Math.max(0, Math.min(100, percent));
+            }
+        }
+        WalkResponseMonthDto monthDto = new WalkResponseMonthDto();
+        // 返回西班牙语月份名，例如 julio
+        monthDto.setMonth(yearMonth.toString());
+        monthDto.setMonthName(
+                yearMonth.getMonth().getDisplayName(TextStyle.FULL, new Locale("es", "ES"))
+        );
+        monthDto.setTotalDistanceMeters(totalDistanceMeters);
+        monthDto.setRank(rank);
+        monthDto.setPercent(percent);
+
+        return monthDto;
     }
 }
