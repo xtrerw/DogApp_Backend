@@ -2,7 +2,9 @@ package com.tunkbook.dogapp.controller;
 
 import com.tunkbook.dogapp.constant.JwtClaimKeys;
 import com.tunkbook.dogapp.dto.DogResponseDto;
+import com.tunkbook.dogapp.dto.DogWalkDto;
 import com.tunkbook.dogapp.dto.RegisterDogDto;
+import com.tunkbook.dogapp.dto.WalkResponseTodayDto;
 import com.tunkbook.dogapp.exception.BusinessException;
 import com.tunkbook.dogapp.pojo.Result;
 import com.tunkbook.dogapp.service.DogService;
@@ -63,6 +65,7 @@ public class DogController {
     @GetMapping("/{id}")
     public Result Dog(@PathVariable Long id){
         try {
+            //dogid
             if (id==null){
                 return Result.error(0,"NO EXISTE PERRO");
             }
@@ -71,6 +74,60 @@ public class DogController {
         }catch (BusinessException e){
             return Result.error(0,e.getMessage());
         }catch (Exception e){
+            return Result.error(0,"ERROR DE SERVIDOR");
+        }
+    }
+    //dog walk
+    @PostMapping("/{dogId}/walks")
+    public Result DogWalk(@PathVariable Long dogId,@NotNull Authentication authentication,@RequestBody DogWalkDto dwDto){
+        try {
+            //dog id
+            if (dogId==null){
+                return Result.error(0,"NO EXISTE PERRO");
+            }
+            //user id
+            Optional<Long> userIdOpt=AuthUtils.getUserId(authentication);
+            if (userIdOpt.isEmpty()){
+                return Result.error(0,"NOT LOGIN");
+            }
+            //request data
+            if (dwDto==null){
+                return Result.error(0,"NO TIENE DATOS");
+            }
+            //
+            if (dwDto.getStartedAt() == null || dwDto.getEndedAt() == null || !dwDto.getEndedAt().isAfter(dwDto.getStartedAt())){
+                return Result.error(0,"TIEMPO INVALIDO");
+            }
+            //get userid
+            Long userId=userIdOpt.get();
+            dogService.addWalkHistory(dogId,userId,dwDto);
+            return Result.success();
+        } catch (BusinessException e) {
+            return Result.error(0,e.getMessage());
+        } catch (Exception e) {
+            return Result.error(0,"ERROR DE SERVIDOR");
+        }
+    }
+    //get dog walk diaria
+    @GetMapping("/dogs/{dogId}/walks/today")
+    public Result DogWalk(@PathVariable Long dogId,@NotNull Authentication authentication){
+        try {
+            //dog id
+            if (dogId==null){
+                return Result.error(0,"NO EXISTE PERRO");
+            }
+            //user id
+            Optional<Long> userIdOpt=AuthUtils.getUserId(authentication);
+            if (userIdOpt.isEmpty()){
+                return Result.error(0,"NOT LOGIN");
+            }
+            //get userid
+            Long userId=userIdOpt.get();
+            WalkResponseTodayDto todayDto=dogService.getWalkHistoryToday(dogId,userId);
+            return Result.success(todayDto);
+        } catch (BusinessException e) {
+            return Result.error(0,e.getMessage());
+        } catch (Exception e) {
             return Result.error(0,"ERROR DE SERVIDOR");
         }
     }
