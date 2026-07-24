@@ -106,7 +106,7 @@ public class DogController {
         }
     }
     //get dog walk diaria
-    @GetMapping("/dogs/{dogId}/walks/today")
+    @GetMapping("/{dogId}/walks/today")
     public Result DogWalkDay(@PathVariable Long dogId,@NotNull Authentication authentication){
         try {
             //dog id
@@ -129,7 +129,7 @@ public class DogController {
         }
     }
     //get dog walk mes
-    @GetMapping("/dogs/{dogId}/walks/month")
+    @GetMapping("/{dogId}/walks/month")
     public Result DogWalkMonth(@PathVariable Long dogId,@NotNull Authentication authentication){
         try {
             //dog id
