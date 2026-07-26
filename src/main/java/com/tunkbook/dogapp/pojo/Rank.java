@@ -20,6 +20,8 @@ public class Rank {
     private String rankCode;
     @TableField("rank_name")
     private String rankName;
+    @TableField("rank_img_url")
+    private String rankImgUrl;
 
     @TableField("min_distance_meters")
     private Integer minDistanceMeters;

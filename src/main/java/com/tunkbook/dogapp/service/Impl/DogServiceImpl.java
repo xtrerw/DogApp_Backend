@@ -113,19 +113,31 @@ public class DogServiceImpl implements DogService {
     //post dog walk
     @Override
     public void addWalkHistory(Long dogId, Long userId, DogWalkDto dwDto) {
-        Boolean isExisteDog=dogMapper.exists(
+        //dog exsite
+        boolean isExisteDog=dogMapper.exists(
                 new LambdaQueryWrapper<Dog>()
                         .eq(Dog::getId,dogId)
         );
         if (!isExisteDog){
             throw new BusinessException("NO EXISTE PERRO");
         }
-        Boolean isExisteUser=userMapper.exists(
+        //user existe
+        boolean isExisteUser=userMapper.exists(
                 new LambdaQueryWrapper<User>()
                         .eq(User::getId,userId)
         );
         if (!isExisteUser){
             throw new BusinessException("NO EXISTE USUARIO");
+        }
+        //dog 属于 user
+        boolean hasAccess = dogMemberMapper.exists(
+                new LambdaQueryWrapper<DogMember>()
+                        .eq(DogMember::getDogId, dogId)
+                        .eq(DogMember::getUserId, userId)
+        );
+
+        if (!hasAccess) {
+            throw new BusinessException("NO TIENES PERMISO PARA ESTE PERRO");
         }
         //
         DogWalk newdg=new DogWalk();
@@ -135,12 +147,40 @@ public class DogServiceImpl implements DogService {
         newdg.setStartedAt(dwDto.getStartedAt());
         newdg.setEndedAt(dwDto.getEndedAt());
         //
+        if (dwDto.getTrackLine() == null || dwDto.getTrackLine().isEmpty()) {
+            throw new BusinessException("NO EXISTE RUTA");
+        }
+        String trackLineGeoJson = toLineStringGeoJson(dwDto.getTrackLine());
+        newdg.setTrackLine(trackLineGeoJson);
+        //
         long durationSeconds = Duration.between(dwDto.getStartedAt(), dwDto.getEndedAt()).getSeconds();
         newdg.setDurationSeconds(Math.toIntExact(durationSeconds));
         newdg.setCreatedAt(OffsetDateTime.now());
         //insert history walk
-        dogWalkMapper.insert(newdg);
+        dogWalkMapper.insertWithTrackLine(newdg);
     }
+
+    //GIS类型转换
+    private String toLineStringGeoJson(List<TrackPointDto> points) {
+        if (points == null || points.size() < 2) {
+            throw new BusinessException("RUTA INVALIDA");
+        }
+
+        String coordinates = points.stream()
+                .map(point -> {
+                    if (point.getLongitude() == null || point.getLatitude() == null) {
+                        throw new BusinessException("PUNTO DE RUTA INVALIDO");
+                    }
+
+                    return "[" + point.getLongitude() + "," + point.getLatitude() + "]";
+                })
+                .collect(Collectors.joining(","));
+
+        return "{\"type\":\"LineString\",\"coordinates\":[" + coordinates + "]}";
+    }
+
+
+
 
     //get history de walk hoy
     @Override
@@ -178,7 +218,14 @@ public class DogServiceImpl implements DogService {
         todayDto.setTotalDistanceMeters(totalDistanceMeters);
         todayDto.setTotalDurationSeconds(totalDurationSeconds);
         todayDto.setAvgSpeed(avgSpeed);
-
+        //walk route today
+        List<WalkRouteDto> walkRoutes = dogWalkMapper.selectTodayWalkRoutes(
+                dogId,
+                userId,
+                todayStart,
+                tomorrowStart
+        );
+        todayDto.setWalks(walkRoutes);
         return todayDto;
     }
 
@@ -249,6 +296,7 @@ public class DogServiceImpl implements DogService {
         );
         monthDto.setTotalDistanceMeters(totalDistanceMeters);
         monthDto.setRank(rank);
+        monthDto.setRankImg(rankNow == null ? null : rankNow.getRankImgUrl());
         monthDto.setPercent(percent);
 
         return monthDto;

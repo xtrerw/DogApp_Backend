@@ -11,4 +11,5 @@ public class WalkResponseMonthDto {
     private Integer percent;
     private Integer totalDistanceMeters;
     private String rank;
+    private String rankImg;
 }

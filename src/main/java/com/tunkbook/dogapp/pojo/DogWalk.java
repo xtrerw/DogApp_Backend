@@ -19,12 +19,13 @@ public class DogWalk {
 
     private Long dogId;
     private Long userId;
-
+    //开始结束时间
     private OffsetDateTime startedAt;
     private OffsetDateTime endedAt;
-
+    //距离和时间
     private Integer distanceMeters;
     private Integer durationSeconds;
-
+    //路线图
+    private String trackLine;
     private OffsetDateTime createdAt;
 }

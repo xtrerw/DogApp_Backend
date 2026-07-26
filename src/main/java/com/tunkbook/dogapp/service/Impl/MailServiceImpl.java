@@ -156,7 +156,6 @@ public class MailServiceImpl implements MailService {
         userMap.put(JwtClaimKeys.ID, user.getId());
         userMap.put(JwtClaimKeys.EMAIL, user.getEmail());
         userMap.put(JwtClaimKeys.NAME, user.getName());
-        userMap.put(JwtClaimKeys.AVATAR, user.getAvatarUrl());
         userMap.put(JwtClaimKeys.ROLE, user.getRole());
         //7.8.2 volver a frontend
         Map<String, Object> tokenMap = new HashMap<>();

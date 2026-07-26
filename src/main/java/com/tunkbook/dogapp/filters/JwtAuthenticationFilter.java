@@ -1,4 +1,4 @@
-package com.tunkbook.dogapp.filters;
+﻿package com.tunkbook.dogapp.filters;
 
 import com.tunkbook.dogapp.constant.JwtClaimKeys;
 import com.tunkbook.dogapp.constant.RedisConstants;
@@ -28,8 +28,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getServletPath();
-        // 这些接口不需要 access token；/auth/refresh 会在 Controller 里单独校验 refresh token
-        return "/auth/email-code/request".equals(path)
+        //// 这些接口不需要 access token；/auth/refresh 会在 Controller 里单独校验 refresh token
+        return "/health".equals(path)
+                || "/auth/email-code/request".equals(path)
                 || "/auth/email-code/verify".equals(path)
                 || "/auth/google/verify".equals(path)
                 || "/auth/refresh".equals(path);
@@ -86,7 +87,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         List.of()
                 );
 
-        // 把 JWT claims 放到 details，后面的 Controller/Service 可以拿到 id、sid 等信息
+        // æŠŠ JWT claims æ”¾åˆ° detailsï¼ŒåŽé¢çš„ Controller/Service å¯ä»¥æ‹¿åˆ° idã€sid ç­‰ä¿¡æ¯
         authentication.setDetails(claims);
         SecurityContextHolder.getContext().setAuthentication(authentication);
 
@@ -100,3 +101,4 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         response.getWriter().write("{\"code\":0,\"msg\":\"" + message + "\"}");
     }
 }
+
