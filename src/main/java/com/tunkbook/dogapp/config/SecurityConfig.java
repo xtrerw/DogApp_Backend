@@ -1,4 +1,4 @@
-﻿package com.tunkbook.dogapp.config;
+package com.tunkbook.dogapp.config;
 
 import com.tunkbook.dogapp.filters.JwtAuthenticationFilter;
 import org.springframework.beans.factory.annotation.Autowired;

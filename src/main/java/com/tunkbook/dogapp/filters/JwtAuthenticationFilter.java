@@ -1,4 +1,4 @@
-﻿package com.tunkbook.dogapp.filters;
+package com.tunkbook.dogapp.filters;
 
 import com.tunkbook.dogapp.constant.JwtClaimKeys;
 import com.tunkbook.dogapp.constant.RedisConstants;
@@ -28,7 +28,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getServletPath();
-        //// 这些接口不需要 access token；/auth/refresh 会在 Controller 里单独校验 refresh token
+        // Public endpoints do not need an access token; refresh validates its refresh token in the controller
         return "/health".equals(path)
                 || "/auth/email-code/request".equals(path)
                 || "/auth/email-code/verify".equals(path)
@@ -87,7 +87,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         List.of()
                 );
 
-        // æŠŠ JWT claims æ”¾åˆ° detailsï¼ŒåŽé¢çš„ Controller/Service å¯ä»¥æ‹¿åˆ° idã€sid ç­‰ä¿¡æ¯
+        // Store JWT claims in details so controllers/services can read id, sid, and other claims
         authentication.setDetails(claims);
         SecurityContextHolder.getContext().setAuthentication(authentication);
 
