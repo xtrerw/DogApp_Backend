@@ -41,8 +41,10 @@ public class AuthEmail {
             String code= loginDto.getCode();
             //todo verificar code
             Map<String,Object> tokenMap=mailService.verifyEmail(email,code);
+            log.info("success verifica codigo");
             return Result.success(tokenMap);
         }catch (BusinessException e){
+            log.error("Email code request failed, email={}", loginDto.getEmail(), e);
             return Result.error(0,e.getMessage());
         } catch (Exception e){
             return Result.error(0,"ERROR DE SERVIDOR");
