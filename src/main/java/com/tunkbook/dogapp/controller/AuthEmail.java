@@ -26,10 +26,8 @@ public class AuthEmail {
     public Result sendCode(@RequestBody LoginDto loginDto){
         try {
             mailService.sendCode(loginDto.getEmail());
-            log.info("success send codigo");
             return Result.success("Código enviado. Revisa tu email.");
         } catch (BusinessException e) {
-            log.info("success send codigo fail");
             return Result.error(0,e.getMessage());
         }catch (Exception e){
             return Result.error(0,"ERROR DE SERVIDOR");
@@ -43,10 +41,8 @@ public class AuthEmail {
             String code= loginDto.getCode();
             //todo verificar code
             Map<String,Object> tokenMap=mailService.verifyEmail(email,code);
-            log.info("success verifica codigo");
             return Result.success(tokenMap);
         }catch (BusinessException e){
-            log.error("Email code request failed, email={}", loginDto.getEmail(), e);
             return Result.error(0,e.getMessage());
         } catch (Exception e){
             return Result.error(0,"ERROR DE SERVIDOR");
