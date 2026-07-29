@@ -33,8 +33,6 @@ public class SecurityConfig {
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
-                                //todo 之后要取消 WebSocket 放行
-                                "/ws/**",
                                 "/health",
                                 "/auth/email-code/request",
                                 "/auth/email-code/verify",
