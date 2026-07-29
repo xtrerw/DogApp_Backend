@@ -6,6 +6,7 @@ import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
 import com.tunkbook.dogapp.constant.AuthConstant;
 import com.tunkbook.dogapp.constant.JwtClaimKeys;
 import com.tunkbook.dogapp.constant.RedisConstants;
+import com.tunkbook.dogapp.exception.BusinessException;
 import com.tunkbook.dogapp.mapper.UserMapper;
 import com.tunkbook.dogapp.pojo.User;
 import com.tunkbook.dogapp.service.AuthGoogleService;
@@ -35,7 +36,11 @@ public class AuthGoogleServiceImpl implements AuthGoogleService {
 
         String googleSub = payload.getSubject();
         String email = payload.getEmail();
-        Boolean emailVerified = payload.getEmailVerified();
+        boolean emailVerified = Boolean.TRUE.equals(payload.getEmailVerified());
+
+        if (!emailVerified) {
+            throw new BusinessException("Google email no es verficado");
+        }
         String name = (String) payload.get("name");
         String avatarUrl = (String) payload.get("picture");
 
