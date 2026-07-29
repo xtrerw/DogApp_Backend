@@ -24,6 +24,7 @@ public class AuthGoogle {
     public Result authGoogle(@RequestBody LoginGoogleDto googleDto){
         try {
             Map<String, Object> tokenMap = authGoogleService.verifyIdToken(googleDto.getIdToken());
+            log.info("GOOGLE AUTH......");
             return Result.success(tokenMap);
         }catch (BusinessException e){
             log.error(e.getMessage());
