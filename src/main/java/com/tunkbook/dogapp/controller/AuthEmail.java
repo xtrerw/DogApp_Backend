@@ -26,7 +26,6 @@ public class AuthEmail {
     public Result sendCode(@RequestBody LoginDto loginDto){
         try {
             mailService.sendCode(loginDto.getEmail());
-            log.info("Código enviado. Revisa tu email.");
             return Result.success("Código enviado. Revisa tu email.");
         } catch (BusinessException e) {
             return Result.error(0,e.getMessage());
