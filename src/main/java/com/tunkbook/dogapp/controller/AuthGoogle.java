@@ -22,6 +22,10 @@ public class AuthGoogle {
 
     @PostMapping("/verify")
     public Result authGoogle(@RequestBody LoginGoogleDto googleDto){
+        log.info("GOOGLE AUTH HIT, idToken present={}, length={}",
+                googleDto != null && googleDto.getIdToken() != null,
+                googleDto != null && googleDto.getIdToken() != null ? googleDto.getIdToken().length() : 0
+        );
         try {
             Map<String, Object> tokenMap = authGoogleService.verifyIdToken(googleDto.getIdToken());
             log.info("GOOGLE AUTH......");
