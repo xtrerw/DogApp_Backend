@@ -8,8 +8,10 @@ import com.tunkbook.dogapp.service.DogService;
 import com.tunkbook.dogapp.utils.AuthUtils;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Map;
@@ -40,7 +42,7 @@ public class DogController {
             return Result.error(0,"ERROR DE SERVIDOR");
         }
     }
-    //dogs
+    //get dogs
     @GetMapping
     public Result listDogs(@NotNull Authentication authentication){
         try{
@@ -58,7 +60,7 @@ public class DogController {
             return Result.error(0,"ERROR DE SERVIDOR");
         }
     }
-    //detalle dog
+    //get dog
     @GetMapping("/{id}")
     public Result Dog(@PathVariable Long id){
         try {
@@ -74,6 +76,65 @@ public class DogController {
             return Result.error(0,"ERROR DE SERVIDOR");
         }
     }
+    //update dog
+    @PatchMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public Result updateDogJson(
+            @NotNull Authentication authentication,
+            @PathVariable Long id,
+            @RequestBody DogUpdateDto dto
+    ) {
+        Optional<Long> userIdOpt=AuthUtils.getUserId(authentication);
+        if (userIdOpt.isEmpty()){
+            return Result.error(0,"NOT LOGIN");
+        }
+        //get userid
+        Long userId=userIdOpt.get();
+
+        return Result.success(dogService.updateDog(userId,id, dto, null));
+    }
+
+    @PatchMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Result updateDogMultipart(
+            @NotNull Authentication authentication,
+            @PathVariable Long id,
+            @RequestPart(value = "avatarImage", required = false) MultipartFile avatarImage,
+            @RequestParam(value = "dogName", required = false) String dogName
+    ) {
+        Optional<Long> userIdOpt=AuthUtils.getUserId(authentication);
+        if (userIdOpt.isEmpty()){
+            return Result.error(0,"NOT LOGIN");
+        }
+        //get userid
+        Long userId=userIdOpt.get();
+
+        DogUpdateDto dto = new DogUpdateDto();
+        dto.setDogName(dogName);
+
+        return Result.success(dogService.updateDog(userId,id, dto, avatarImage));
+    }
+    //delete dog
+    @DeleteMapping("/{id}")
+    public Result deleteDog(
+            @PathVariable Long id,
+            @NotNull Authentication authentication
+    ) {
+        try {
+            Optional<Long> userIdOpt = AuthUtils.getUserId(authentication);
+            if (userIdOpt.isEmpty()) {
+                return Result.error(0, "NOT LOGIN");
+            }
+
+            dogService.deleteDog(userIdOpt.get(), id);
+            return Result.success();
+        } catch (BusinessException e) {
+            return Result.error(0, e.getMessage());
+        } catch (Exception e) {
+            return Result.error(0, "ERROR DE SERVIDOR");
+        }
+    }
+
+
+
     //dog walk
     @PostMapping("/{dogId}/walks")
     public Result DogWalk(@PathVariable Long dogId,@NotNull Authentication authentication,@RequestBody DogWalkDto dwDto){

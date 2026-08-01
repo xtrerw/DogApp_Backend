@@ -11,6 +11,7 @@ import com.tunkbook.dogapp.service.DogService;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.*;
 import java.time.format.TextStyle;
@@ -108,6 +109,84 @@ public class DogServiceImpl implements DogService {
         //根据dto的属性把dog里有的属性放到dto里
         BeanUtils.copyProperties(dog,dto);
         return dto;
+    }
+
+    //update dog
+    @Override
+    public DogResponseDto updateDog(Long userId, Long dogId, DogUpdateDto dto, MultipartFile avatarImage) {
+        Dog dog = dogMapper.selectById(dogId);
+        if (dog == null) {
+            throw new BusinessException("NO EXISTE PERRO");
+        }
+
+        boolean hasAccess = dogMemberMapper.exists(
+                new LambdaQueryWrapper<DogMember>()
+                        .eq(DogMember::getDogId, dogId)
+                        .eq(DogMember::getUserId, userId)
+        );
+
+        if (!hasAccess) {
+            throw new BusinessException("NO TIENES PERMISO PARA ESTE PERRO");
+        }
+
+        if (dto != null && dto.getDogName() != null && !dto.getDogName().isBlank()) {
+            dog.setName(dto.getDogName().trim());
+        }
+
+        if (avatarImage != null && !avatarImage.isEmpty()) {
+            String avatarUrl = cloudinaryService.uploadDogAvatar(avatarImage);
+            dog.setAvatarUrl(avatarUrl);
+        }
+
+        dog.setUpdatedAt(OffsetDateTime.now());
+
+        int rows = dogMapper.updateById(dog);
+        if (rows == 0) {
+            throw new BusinessException("ACTUALIZAR PERRO FALSO");
+        }
+
+        DogResponseDto responseDto = new DogResponseDto();
+        BeanUtils.copyProperties(dog, responseDto);
+
+        return responseDto;
+    }
+    //delete dog
+    @Override
+    public void deleteDog(Long userId, Long dogId) {
+        Dog dog = dogMapper.selectById(dogId);
+        if (dog == null) {
+            throw new BusinessException("NO EXISTE PERRO");
+        }
+
+        DogMember dogMember = dogMemberMapper.selectOne(
+                new LambdaQueryWrapper<DogMember>()
+                        .eq(DogMember::getDogId, dogId)
+                        .eq(DogMember::getUserId, userId)
+                        .last("LIMIT 1")
+        );
+
+        if (dogMember == null) {
+            throw new BusinessException("NO TIENES PERMISO PARA ESTE PERRO");
+        }
+
+        if (!"OWNER".equals(dogMember.getRole())) {
+            throw new BusinessException("SOLO EL OWNER PUEDE ELIMINAR ESTE PERRO");
+        }
+
+        dogWalkMapper.delete(
+                new LambdaQueryWrapper<DogWalk>()
+                        .eq(DogWalk::getDogId, dogId)
+        );
+
+        dogMemberMapper.delete(
+                new LambdaQueryWrapper<DogMember>()
+                        .eq(DogMember::getDogId, dogId)
+        );
+
+        int rows = dogMapper.deleteById(dogId);
+        if (rows == 0) {
+            throw new BusinessException("ELIMINAR PERRO FALSO");
+        }
     }
 
     //post dog walk
