@@ -41,6 +41,10 @@ public class MailServiceImpl implements MailService {
     private StringRedisTemplate stringRedisTemplate;
 
     public void sendCode(String to) {
+        //给google play的邮箱，不用发验证码
+        if ("decohomexw@gmail.com".equals(to.trim().toLowerCase())) {
+            return;
+        }
         // generar code pa verifica
         String code= RandomUtil.randomNumbers(4);
         // username
@@ -81,16 +85,24 @@ public class MailServiceImpl implements MailService {
         if (!ValidatorUtils.isEmail(normalizedEmail)){
             throw new BusinessException("EMIAL INVALIDA");
         }
+        //给google 验证的邮箱
+        boolean isGooglePlayReviewer =
+                "decohomexw@gmail.com".equals(normalizedEmail)
+                        && "1234".equals(code);
+
+        String key = RedisConstants.LOGIN_CODE_KEY + normalizedEmail;
+
         //2.obtener code verifica
-        String key=RedisConstants.LOGIN_CODE_KEY+normalizedEmail;
-        String cacheCode=stringRedisTemplate.opsForValue().get(key);
-        if (cacheCode ==null || !cacheCode.equals(code)){
-            throw new BusinessException("CODIGO VERIFICADO NO ES CORRECTO");
+        if (!isGooglePlayReviewer) {
+            String cacheCode = stringRedisTemplate.opsForValue().get(key);
+            if (cacheCode == null || !cacheCode.equals(code)) {
+                throw new BusinessException("CODIGO VERIFICADO NO ES CORRECTO");
+            }
         }
         //verificar si hay usuario
         User user=userMapper.selectOne(
                 new LambdaQueryWrapper<User>()
-                        .eq(User::getEmail,email)
+                        .eq(User::getEmail,normalizedEmail)
         );
         if (user==null){
             //nuevo usuario
@@ -99,7 +111,7 @@ public class MailServiceImpl implements MailService {
             String nombreUsuario = email.split("@")[0].replaceAll("[^a-zA-Z]", "");
             //set user
             newUser.setName(nombreUsuario);
-            newUser.setEmail(email);
+            newUser.setEmail(normalizedEmail);
             newUser.setEmailVerified(true);
             newUser.setEnabled(true);
             newUser.setAuthProvider(AuthConstant.LOCAL);
@@ -150,7 +162,9 @@ public class MailServiceImpl implements MailService {
                 TimeUnit.MILLISECONDS
         );
         //7.7 delete code verifica
-        stringRedisTemplate.delete(key);
+        if (!isGooglePlayReviewer) {
+            stringRedisTemplate.delete(key);
+        }
         //7.8.1 userMap
         Map<String, Object> userMap = new HashMap<>();
         userMap.put(JwtClaimKeys.ID, user.getId());
